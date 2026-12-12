@@ -25,6 +25,7 @@ var font: Font
 var font_b: Font
 
 var _tocchi := {}
+var tocco := ToccoMappa.new()
 var _dist0 := 0.0
 var _zoom0 := 1.0
 var _trascina := false
@@ -97,33 +98,24 @@ func paese_a(pm: Vector2) -> String:
 	return meglio
 
 func _gui_input(ev: InputEvent) -> void:
-	if ev is InputEventScreenTouch:
-		if ev.pressed:
-			_tocchi[ev.index] = ev.position
-			if _tocchi.size() == 2:
-				var k := _tocchi.keys()
-				_dist0 = (_tocchi[k[0]] as Vector2).distance_to(_tocchi[k[1]])
-				_zoom0 = zoom
-		else:
-			_tocchi.erase(ev.index)
-		accept_event()
-		return
-	if ev is InputEventScreenDrag:
-		_tocchi[ev.index] = ev.position
-		if _tocchi.size() >= 2:
-			var k := _tocchi.keys()
-			var a: Vector2 = _tocchi[k[0]]
-			var b: Vector2 = _tocchi[k[1]]
-			if _dist0 > 10.0:
-				var meta := (a + b) / 2.0
-				var prima := a_mappa(meta)
-				zoom = _zoom0 * a.distance_to(b) / _dist0
-				_limita()
-				centro += prima - a_mappa(meta)
-			centro -= ev.relative / zoom / 2.0
-			_mosso += 100.0
+	# dita (iPad): un dito sposta, due dita pizzicano; dopo un gesto a due dita il dito rimasto non sposta
+	# la mappa finché non si alzano tutte le dita
+	var g := tocco.evento(ev)
+	if not g.is_empty():
+		if g["clic"]:
+			_clic(g["centro"])
+		if g["sposta"] != Vector2.ZERO or g["zoom"] != 1.0:
+			# il punto della mappa sotto le dita resta sotto le dita
+			var prima := a_mappa(g["centro"] - g["sposta"])
+			zoom *= g["zoom"]
+			_limita()
+			centro += prima - a_mappa(g["centro"])
 			_limita()
 			queue_redraw()
+		accept_event()
+		return
+	# eventi del mouse simulati dal tocco: il tocco è già gestito sopra
+	if ToccoMappa.mouse_finto(ev):
 		accept_event()
 		return
 	if ev is InputEventMouseButton:
@@ -139,16 +131,7 @@ func _gui_input(ev: InputEvent) -> void:
 			else:
 				_trascina = false
 				if _mosso < 12.0 and _tocchi.size() < 2:
-					var ora := Time.get_ticks_msec() / 1000.0
-					var id := paese_a(a_mappa(ev.position))
-					if id != "":
-						paese_scelto.emit(id)
-					elif ora - _ult_tocco < 0.35:
-						if zoom > zoom_min() * 1.2:
-							vista_intera()
-						else:
-							_zoom_su(ev.position, 2.4)
-					_ult_tocco = ora
+					_clic(ev.position)
 		accept_event()
 	elif ev is InputEventMouseMotion:
 		if _trascina and _tocchi.size() < 2:
@@ -164,6 +147,19 @@ func _gui_input(ev: InputEvent) -> void:
 		centro += ev.delta * 12.0 / zoom
 		_limita()
 		queue_redraw()
+
+## Clic (o tocco semplice): sceglie il paese; un doppio tocco fuori dai paesi ingrandisce o torna alla vista intera.
+func _clic(pos: Vector2) -> void:
+	var ora := Time.get_ticks_msec() / 1000.0
+	var id := paese_a(a_mappa(pos))
+	if id != "":
+		paese_scelto.emit(id)
+	elif ora - _ult_tocco < 0.35:
+		if zoom > zoom_min() * 1.2:
+			vista_intera()
+		else:
+			_zoom_su(pos, 2.4)
+	_ult_tocco = ora
 
 func _process(dt: float) -> void:
 	tempo += dt
