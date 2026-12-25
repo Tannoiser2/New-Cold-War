@@ -383,6 +383,35 @@ func _utile(s: Dictionary, p: String, id: String) -> String:
 
 ## Spiegazione della mossa consigliata (indice i fra le opzioni della decisione in corso)
 func perche(s: Dictionary, i: int) -> String:
+	var testo := _perche(s, i)
+	var conti := _conti(s, i)
+	return testo + ("\n" + conti if conti != "" else "")
+
+## I conti del tutor: quanto vale la mossa scelta rispetto alla migliore alternativa,
+## in punti di vantaggio stimati a fine partita (l'IA prova ogni giocata su una copia della partita).
+func _conti(s: Dictionary, i: int) -> String:
+	var a: Dictionary = s.att
+	if not (a.tipo in ["carta", "paese", "ev_scelta", "potenza", "media_bonus"]):
+		return ""
+	var val: Array = ia.ultimi
+	if val.size() != a.opz.size() or val.size() < 2:
+		return ""
+	var secondo := -1
+	for k in val.size():
+		if k == i:
+			continue
+		if a.tipo == "carta" and int(a.opz[k].c) == int(a.opz[i].c) and a.opz[k].m == a.opz[i].m:
+			continue  # la stessa giocata, con o senza riserva
+		if secondo < 0 or float(val[k]) > float(val[secondo]):
+			secondo = k
+	if secondo < 0:
+		return ""
+	var diff := float(val[i]) - float(val[secondo])
+	if diff < 0.3:
+		return "[i]I conti del tutor: «%s» vale quasi lo stesso. Qui puoi scegliere secondo i tuoi piani.[/i]" % str(a.opz[secondo].t)
+	return "[i]I conti del tutor: circa %.1f punti in più rispetto alla migliore alternativa, «%s».[/i]" % [diff, str(a.opz[secondo].t)]
+
+func _perche(s: Dictionary, i: int) -> String:
 	var a: Dictionary = s.att
 	var p: String = a.p
 	var o: Dictionary = a.opz[i]

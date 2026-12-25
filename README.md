@@ -17,8 +17,12 @@ Si gioca qui: https://tannoiser2.github.io/New-Cold-War/
   Mappa e pedine sono quelle del modulo.
 - **Bot ufficiali** del regolamento (capitolo 6) per il solitario e le partite a due e a tre: carte a caso,
   punti spesi secondo il diagramma di flusso, vittoria con il controllo delle tre regioni, tre livelli di difficoltà.
-- **IA per le partite a quattro**: parte dalle priorità dei bot, ma ha obiettivi segreti propri, valuta ogni mossa
-  provandola su una copia della partita, sceglie carte, veti e scambi.
+- **IA per le partite a quattro**: ha obiettivi segreti propri e ragiona sui punti che ogni potenza si aspetta
+  a fine partita (PV di adesso, Punteggi Globali e controlli del Prestigio che mancano, sottoregioni, obiettivi).
+  Prova su una copia della partita ogni carta, come evento e per i punti, e ogni veto; attacca chi è in testa,
+  anche se è l'alleato, e chi è a un obiettivo dalla vittoria. Contro l'IA precedente (`tests/ia_vecchia.gd`),
+  con una sola potenza su quattro, ha vinto 12 partite su 32; fra sole IA nuove le quattro potenze vincono
+  più o meno alla pari.
 - **Tutorial guidato**: una partita con gli Stati Uniti in cui ogni fase e ogni tipo di decisione apre una lezione,
   con il «consiglio del tutor» (mossa suggerita e motivo) a ogni scelta e una lezione all'inizio di ogni turno.
   Il **Manuale** raccoglie regole in breve, lezioni e strategie per ognuna delle quattro potenze e contro i bot.
@@ -29,6 +33,7 @@ Si gioca qui: https://tannoiser2.github.io/New-Cold-War/
 
 ```
 godot --headless --path . -s res://tests/sim.gd -- 40 4 caso 1     # partite automatiche: 4 | 3 | 2 | solo, caso | ia
+godot --headless --path . -s res://tests/sfida.gd -- 16 101         # IA nuova (una potenza a rotazione) contro la vecchia
 python3 tests/firebase_mock.py 8765 &                              # finto Firebase
 FR_DB_URL=http://127.0.0.1:8765/db FR_AUTH_URL=http://127.0.0.1:8765/signup FR_REFRESH_URL=http://127.0.0.1:8765/refresh \
   godot --headless --path . -s res://tests/rete.gd
